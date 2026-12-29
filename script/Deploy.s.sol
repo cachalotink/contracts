@@ -42,12 +42,29 @@ abstract contract Steps is Script {
         CachalotHook hook;
     }
 
-    function _deploy(address owner, address treasury) internal returns (Deployed memory d) {
-        d.token = new CachalotToken(owner);
-        d.art = new CachalotArt(owner);
-        d.whales = new CachalotWhales(
-            owner, treasury, ICachalotToken(address(d.token)), ICachalotArt(address(d.art)), IEntropyV2(Ink.ENTROPY)
+    /// @dev The mainnet rehearsal overrides these three to deploy copies with test names.
+    function _newToken(address owner) internal virtual returns (CachalotToken) {
+        return new CachalotToken(owner);
+    }
+
+    function _newArt(address owner) internal virtual returns (CachalotArt) {
+        return new CachalotArt(owner);
+    }
+
+    function _newWhales(address owner, address treasury, CachalotToken token, CachalotArt art)
+        internal
+        virtual
+        returns (CachalotWhales)
+    {
+        return new CachalotWhales(
+            owner, treasury, ICachalotToken(address(token)), ICachalotArt(address(art)), IEntropyV2(Ink.ENTROPY)
         );
+    }
+
+    function _deploy(address owner, address treasury) internal returns (Deployed memory d) {
+        d.token = _newToken(owner);
+        d.art = _newArt(owner);
+        d.whales = _newWhales(owner, treasury, d.token, d.art);
         bytes memory args = abi.encode(Ink.POOL_MANAGER, address(d.token), address(d.whales), owner);
         bytes memory initCode = abi.encodePacked(type(CachalotHook).creationCode, args);
         bytes32 salt = _mineHookSalt(keccak256(initCode));
@@ -132,6 +149,40 @@ contract UploadArt is Steps {
         uint256 n = _uploadArt(CachalotArt(vm.envAddress("ART")));
         vm.stopBroadcast();
         console2.log("bytes stored", n);
+    }
+}
+
+/// @notice Step 2, resumed after an interrupted upload. Compares each card on chain with its file and
+/// uploads only what is missing; a card that does not match its file is cleared and uploaded again.
+/// Then locks. Env: ART.
+contract ResumeArt is Steps {
+    function run() external {
+        CachalotArt art = CachalotArt(vm.envAddress("ART"));
+        string[12] memory slug =
+            ["ink", "ash", "tide", "barnacle", "tattooed", "bone", "rust", "storm", "lava", "robot", "ghost", "white"];
+        uint256 sent;
+        vm.startBroadcast();
+        for (uint8 b; b < 12; ++b) {
+            for (uint8 f = 1; f <= 5; ++f) {
+                bytes memory img =
+                    vm.readFileBinary(string.concat("art/cards/", slug[b], "-", vm.toString(uint256(f - 1)), ".webp"));
+                bytes memory onChain = art.card(b, f);
+                uint256 start = onChain.length;
+                if (start > img.length || keccak256(onChain) != keccak256(_slice(img, 0, start))) {
+                    art.clearCard(b, f);
+                    start = 0;
+                }
+                for (uint256 off = start; off < img.length; off += 24_000) {
+                    uint256 len = off + 24_000 > img.length ? img.length - off : 24_000;
+                    art.addChunk(b, f, _slice(img, off, len));
+                    sent += len;
+                }
+            }
+        }
+        art.lock();
+        vm.stopBroadcast();
+        console2.log("bytes sent now", sent);
+        console2.logBytes32(art.artHash());
     }
 }
 

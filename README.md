@@ -14,6 +14,23 @@ that shows the attack now fails (`AttackTest`, `test_SmallBuysOnTopOfABalanceGiv
 
 None yet. Addresses will be listed here at launch, each with verified source on the Ink explorer.
 
+Before launch the same contracts run once on Ink mainnet under test names (token `CACHTEST`, collection
+"Cachalot Rehearsal Whales (worthless test)"), from a separate wallet, to check the pool, the breed draws and
+how marketplaces show the pictures. Only name, symbol and collection title differ (`script/MainnetRehearsal.s.sol`).
+
+**Rehearsal, 29 December 2026. Worthless test, do not buy.** Deployed by `0xA148006c92a6d3Ce764DDb5d26fEf85D47C781e5`, source verified on Sourcify.
+
+| Contract | Address |
+|---|---|
+| Token `CACHTEST` | [0x68493286EA10946E6b2c54A53C34509E90974632](https://explorer.inkonchain.com/address/0x68493286EA10946E6b2c54A53C34509E90974632) |
+| Whales `TESTWHALE` | [0x0517Bb8838e65B4da7268F4a820073c3ff4c1117](https://explorer.inkonchain.com/address/0x0517Bb8838e65B4da7268F4a820073c3ff4c1117) |
+| Art | [0x55a6cFdCB756e50e527F0EAea1Fc6284Bc1aEc7A](https://explorer.inkonchain.com/address/0x55a6cFdCB756e50e527F0EAea1Fc6284Bc1aEc7A) |
+| Hook | [0xc4B93E2aa9949b84BF44fC3A275A3D4011ca60CC](https://explorer.inkonchain.com/address/0xc4B93E2aa9949b84BF44fC3A275A3D4011ca60CC) |
+
+What it showed: 60 cards stored and locked with the expected art hash, the whole supply in the pool with the
+deployer holding 0 tokens, trading opened, whales woken 15 minutes later, a buy that gave birth to whale #1
+(Pyth drew Rust Whale, 67 of 500, within seconds), and a sell where the Kraken burned 1% of the tokens sold.
+
 Already on Ink and used by these contracts:
 
 | Contract | Address |
@@ -83,11 +100,15 @@ Permit2 and Pyth Entropy, with the real 60 card images.
 Needs [Foundry](https://getfoundry.sh).
 
 ```bash
-./install-deps.sh                                       # pinned library versions
+bash install-deps.sh                                     # pinned library versions
 forge test                                              # 60 tests, includes the Ink fork tests
 forge test --no-match-contract InkForkTest              # without network access
 forge script script/Deploy.s.sol:Rehearsal --fork-url ink   # full launch on a fork, sends nothing
+forge script script/MainnetRehearsal.s.sol:RehearsalDryRun --fork-url ink   # the test-name run, sends nothing
 ```
+
+The real steps are in `launch.sh` (deploy, art, seed, open, wake, verify, status). The deployer key stays in
+Foundry's encrypted keystore, and each step is run by hand and checked before the next.
 
 ## Known limits
 

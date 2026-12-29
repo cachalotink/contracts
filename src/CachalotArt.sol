@@ -148,7 +148,7 @@ contract CachalotArt is ICachalotArt, Ownable2Step {
         return string.concat("data:application/json;base64,", Base64.encode(bytes(json)));
     }
 
-    function contractURI() external view returns (string memory) {
+    function contractURI() external view virtual returns (string memory) {
         string memory json = string.concat(
             '{"name":"Cachalot Whales","description":"One whale per wallet on Ink. Buy $CACHALOT and your whale grows, sell and it shrinks. Only 8 become Cachalot.","image":"data:image/webp;base64,',
             Base64.encode(card(8, 5)),
